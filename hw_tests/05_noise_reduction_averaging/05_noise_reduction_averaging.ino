@@ -1,6 +1,6 @@
 /*!
  * 05_noise_reduction_averaging.ino - Averaging Effect on Noise Test for
- * TMAG5273
+ * TMAG3001
  *
  * Note: Place a magnet near the sensor for best results
  *
@@ -8,14 +8,14 @@
  * - 32x averaging produces lower std dev than 1x averaging
  * - Any reduction in noise counts as pass
  *
- * Hardware: Metro Mini, TMAG5273A2 at 0x35
+ * Hardware: Metro Mini, TMAG3001A2 at 0x34
  */
 
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 #include <Wire.h>
 #include <math.h>
 
-#define SENSOR_ADDR 0x35
+#define SENSOR_ADDR 0x34
 #define NUM_SAMPLES 30
 
 // Forward declarations
@@ -23,7 +23,7 @@ void testResult(bool pass);
 float computeStdDev(float* vals, int n);
 
 // Globals
-Adafruit_TMAG5273 sensor;
+Adafruit_TMAG3001 sensor;
 
 void setup() {
   Serial.begin(115200);
@@ -42,14 +42,14 @@ void setup() {
   }
 
   // Enable all channels
-  sensor.setMagneticChannels(TMAG5273_MAG_CH_XYZ);
+  sensor.setMagneticChannels(TMAG3001_MAG_CH_XYZ);
 
   bool allPass = true;
   float readings[NUM_SAMPLES];
 
   // Test 1: 1x averaging
   Serial.println(F("\n1. Testing 1x averaging..."));
-  sensor.setConversionAverage(TMAG5273_CONV_AVG_1X);
+  sensor.setConversionAverage(TMAG3001_CONV_AVG_1X);
   delay(50);
 
   Serial.print(F("   Readings: "));
@@ -71,7 +71,7 @@ void setup() {
 
   // Test 2: 32x averaging
   Serial.println(F("\n2. Testing 32x averaging..."));
-  sensor.setConversionAverage(TMAG5273_CONV_AVG_32X);
+  sensor.setConversionAverage(TMAG3001_CONV_AVG_32X);
   delay(50);
 
   Serial.print(F("   Readings: "));

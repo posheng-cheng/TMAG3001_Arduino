@@ -1,6 +1,6 @@
 /*!
  * @file simpletest.ino
- * @brief Simple test for the Adafruit TMAG5273 3-axis Hall-effect sensor
+ * @brief Simple test for the Adafruit TMAG3001 3-axis Hall-effect sensor
  *
  * Reads magnetic field (X, Y, Z in uT) and temperature, prints to serial.
  *
@@ -8,9 +8,9 @@
  * MIT license
  */
 
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 
-Adafruit_TMAG5273 tmag;
+Adafruit_TMAG3001 tmag;
 
 void setup() {
   Serial.begin(115200);
@@ -18,23 +18,23 @@ void setup() {
     delay(10);
   }
 
-  Serial.println(F("Adafruit TMAG5273 Simple Test"));
+  Serial.println(F("Adafruit TMAG3001 Simple Test"));
 
   if (!tmag.begin()) {
-    Serial.println(F("Failed to find TMAG5273 sensor!"));
+    Serial.println(F("Failed to find TMAG3001 sensor!"));
     while (1) {
       delay(10);
     }
   }
-  Serial.println(F("TMAG5273 found!"));
+  Serial.println(F("TMAG3001 found!"));
 
   Serial.print(F("Manufacturer ID: 0x"));
   Serial.println(tmag.getManufacturerID(), HEX);
   Serial.print(F("Device ID: 0x"));
   Serial.println(tmag.getDeviceID(), HEX);
-  bool is_x2 = (tmag.getDeviceID() & 0x03) == 0x02;
+  bool is_x2 = ((tmag.getDeviceID() >> 2) & 0x03) == 0x02;
   Serial.print(F("Variant: "));
-  Serial.println(is_x2 ? F("x2 (+/-133/266 mT)") : F("x1 (+/-40/80 mT)"));
+  Serial.println(is_x2 ? F("x2 (+/-120/240 mT)") : F("x1 (+/-40/80 mT)"));
 }
 
 void loop() {

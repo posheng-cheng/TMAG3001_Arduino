@@ -1,18 +1,18 @@
 /*!
  * @file 11_threshold_interrupt_debug.ino
- * @brief Debug test for TMAG5273 threshold interrupt with servo magnet
+ * @brief Debug test for TMAG3001 threshold interrupt with servo magnet
  *
  * Hardware setup:
- * - TMAG5273 on I2C (SDA/SCL)
+ * - TMAG3001 on I2C (SDA/SCL)
  * - INT pin connected to D2 (INPUT_PULLUP)
  * - Servo with magnet on D4
  */
 
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 #include <Servo.h>
 #include <Wire.h>
 
-Adafruit_TMAG5273 tmag;
+Adafruit_TMAG3001 tmag;
 Servo servo;
 
 #define SERVO_PIN 4
@@ -29,10 +29,10 @@ void isr() {
 }
 
 uint8_t readReg(uint8_t regAddr) {
-  Wire.beginTransmission(0x35);
+  Wire.beginTransmission(0x34);
   Wire.write(regAddr);
   Wire.endTransmission(false);
-  Wire.requestFrom((uint8_t)0x35, (uint8_t)1);
+  Wire.requestFrom((uint8_t)0x34, (uint8_t)1);
   return Wire.read();
 }
 
@@ -66,27 +66,27 @@ void setup() {
   while (!Serial)
     delay(10);
 
-  Serial.println(F("\n=== TMAG5273 Threshold Interrupt Debug Test ==="));
+  Serial.println(F("\n=== TMAG3001 Threshold Interrupt Debug Test ==="));
 
   pinMode(INT_PIN, INPUT_PULLUP);
   servo.attach(SERVO_PIN);
   servo.write(40); // Start far from sensor
 
   if (!tmag.begin()) {
-    Serial.println(F("FAILED to init TMAG5273!"));
+    Serial.println(F("FAILED to init TMAG3001!"));
     while (1)
       delay(100);
   }
-  Serial.println(F("TMAG5273 initialized"));
+  Serial.println(F("TMAG3001 initialized"));
 
   // Print variant and range info
   uint8_t devId = tmag.getDeviceID();
-  uint8_t variant = devId & 0x03;
+  uint8_t variant = (devId >> 2) & 0x03;
   Serial.print(F("Device ID: 0x"));
   Serial.print(devId, HEX);
   Serial.print(F(" - Variant: "));
   if (variant == 0x02) {
-    Serial.println(F("x2 (133/266 mT)"));
+    Serial.println(F("x2 (120/240 mT)"));
   } else {
     Serial.println(F("x1 (40/80 mT)"));
   }
@@ -96,8 +96,8 @@ void setup() {
   Serial.print(F("Z Range Wide: "));
   Serial.println(tmag.getZRangeWide() ? F("Yes") : F("No"));
 
-  // Determine range for threshold calculation (x2 wide = 266mT)
-  float rangeMT = 266.0; // x2 variant, wide range
+  // Determine range for threshold calculation (x2 wide = 240mT)
+  float rangeMT = 239.2; // x2 variant, wide range
 
   dumpRegisters();
 

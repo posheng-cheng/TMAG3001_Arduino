@@ -1,23 +1,23 @@
 /*!
- * 03_temperature_reading.ino - Temperature Read Test for TMAG5273
+ * 03_temperature_reading.ino - Temperature Read Test for TMAG3001
  *
  * Verifies:
  * - Temperature in reasonable range (10°C to 60°C)
  * - Multiple reads are stable (within ±2°C)
  *
- * Hardware: Metro Mini, TMAG5273A2 at 0x35
+ * Hardware: Metro Mini, TMAG3001A2 at 0x34
  */
 
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 #include <Wire.h>
 
-#define SENSOR_ADDR 0x35
+#define SENSOR_ADDR 0x34
 
 // Forward declarations
 void testResult(bool pass);
 
 // Globals
-Adafruit_TMAG5273 sensor;
+Adafruit_TMAG3001 sensor;
 
 void setup() {
   Serial.begin(115200);

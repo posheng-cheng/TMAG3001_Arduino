@@ -1,5 +1,5 @@
 /*!
- * 08_angle_calculation.ino - Angle Calculation Test for TMAG5273
+ * 08_angle_calculation.ino - Angle Calculation Test for TMAG3001
  *
  * Verifies:
  * - Angle calculation in XZ mode works (Z changes dramatically with servo)
@@ -7,15 +7,15 @@
  * - Angles differ by at least 5° between 40° and 180° servo positions
  *   (40° is field minimum, 180° is field maximum based on calibration)
  *
- * Hardware: Metro Mini, TMAG5273A2 at 0x35, Servo on D4
+ * Hardware: Metro Mini, TMAG3001A2 at 0x34, Servo on D4
  */
 
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 #include <Servo.h>
 #include <Wire.h>
 
 #define SERVO_PIN 4
-#define SENSOR_ADDR 0x35
+#define SENSOR_ADDR 0x34
 
 // ReadType enum for medianRead
 enum ReadType {
@@ -33,10 +33,10 @@ enum ReadType {
 // Forward declarations
 void testResult(bool pass);
 void moveServo(int angle);
-float medianRead(Adafruit_TMAG5273& sens, ReadType type, int samples = 5);
+float medianRead(Adafruit_TMAG3001& sens, ReadType type, int samples = 5);
 
 // Globals
-Adafruit_TMAG5273 sensor;
+Adafruit_TMAG3001 sensor;
 Servo servo;
 
 void setup() {
@@ -56,8 +56,8 @@ void setup() {
   }
 
   // Enable XZ channels and angle calculation (Z changes most with servo)
-  sensor.setMagneticChannels(TMAG5273_MAG_CH_ZX);
-  sensor.setAngleCalculation(TMAG5273_ANGLE_XZ);
+  sensor.setMagneticChannels(TMAG3001_MAG_CH_ZX);
+  sensor.setAngleCalculation(TMAG3001_ANGLE_XZ);
   delay(50);
 
   bool allPass = true;
@@ -170,7 +170,7 @@ void moveServo(int angle) {
 }
 
 // Helper: Median read for noise reduction
-float medianRead(Adafruit_TMAG5273& sens, ReadType type, int samples) {
+float medianRead(Adafruit_TMAG3001& sens, ReadType type, int samples) {
   float vals[11];
   if (samples > 11)
     samples = 11;

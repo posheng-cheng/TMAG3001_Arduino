@@ -1,5 +1,5 @@
 /*!
- * 07_channel_enable_disable.ino - Channel Enable Test for TMAG5273
+ * 07_channel_enable_disable.ino - Channel Enable Test for TMAG3001
  *
  * Note: Place a magnet near the sensor for best results
  *
@@ -9,20 +9,20 @@
  * - XYZ: all three return valid data
  * - Z only: readZ() works
  *
- * Hardware: Metro Mini, TMAG5273A2 at 0x35
+ * Hardware: Metro Mini, TMAG3001A2 at 0x34
  */
 
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 #include <Wire.h>
 
-#define SENSOR_ADDR 0x35
+#define SENSOR_ADDR 0x34
 
 // Forward declarations
 void testResult(bool pass);
 bool isValidReading(float val);
 
 // Globals
-Adafruit_TMAG5273 sensor;
+Adafruit_TMAG3001 sensor;
 
 void setup() {
   Serial.begin(115200);
@@ -44,7 +44,7 @@ void setup() {
 
   // Test 1: X only
   Serial.println(F("\n1. X channel only:"));
-  sensor.setMagneticChannels(TMAG5273_MAG_CH_X);
+  sensor.setMagneticChannels(TMAG3001_MAG_CH_X);
   delay(50);
 
   float x = sensor.readMagneticX();
@@ -60,7 +60,7 @@ void setup() {
 
   // Test 2: XY
   Serial.println(F("\n2. XY channels:"));
-  sensor.setMagneticChannels(TMAG5273_MAG_CH_XY);
+  sensor.setMagneticChannels(TMAG3001_MAG_CH_XY);
   delay(50);
 
   x = sensor.readMagneticX();
@@ -80,7 +80,7 @@ void setup() {
 
   // Test 3: XYZ
   Serial.println(F("\n3. XYZ channels:"));
-  sensor.setMagneticChannels(TMAG5273_MAG_CH_XYZ);
+  sensor.setMagneticChannels(TMAG3001_MAG_CH_XYZ);
   delay(50);
 
   x = sensor.readMagneticX();
@@ -105,7 +105,7 @@ void setup() {
 
   // Test 4: Z only
   Serial.println(F("\n4. Z channel only:"));
-  sensor.setMagneticChannels(TMAG5273_MAG_CH_Z);
+  sensor.setMagneticChannels(TMAG3001_MAG_CH_Z);
   delay(50);
 
   z = sensor.readMagneticZ();
@@ -140,7 +140,7 @@ void testResult(bool pass) {
 bool isValidReading(float val) {
   if (isnan(val))
     return false;
-  // Valid range for 133mT = ±133000 uT
+  // Valid range for 120mT = ±120000 uT
   if (val < -150000 || val > 150000)
     return false;
   return true;

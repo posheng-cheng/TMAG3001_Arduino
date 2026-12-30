@@ -1,19 +1,19 @@
 /*!
  * @file 12_dataready_int_verify.ino
- * @brief Verify TMAG5273 INT pin fires data-ready interrupts on D2
+ * @brief Verify TMAG3001 INT pin fires data-ready interrupts on D2
  *
- * Hardware: Metro Mini (AVR) + TMAG5273 breakout
+ * Hardware: Metro Mini (AVR) + TMAG3001 breakout
  * INT pin connected to D2 (external interrupt capable)
  */
 
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 #include <Wire.h>
 
 #define INT_PIN 2
-#define TMAG5273_ADDR 0x35
+#define TMAG3001_ADDR 0x34
 #define INT_CONFIG_1_REG 0x08
 
-Adafruit_TMAG5273 tmag;
+Adafruit_TMAG3001 tmag;
 
 volatile uint16_t isrCount = 0;
 
@@ -26,23 +26,23 @@ void setup() {
   while (!Serial)
     delay(10);
 
-  Serial.println(F("=== TMAG5273 Data-Ready Interrupt Verify ==="));
+  Serial.println(F("=== TMAG3001 Data-Ready Interrupt Verify ==="));
   Serial.println(F("Target: Metro Mini (AVR), INT on D2"));
   Serial.println();
 
   // Initialize sensor (begin() enables data-ready interrupt by default)
   if (!tmag.begin()) {
-    Serial.println(F("FAIL: Could not find TMAG5273 sensor!"));
+    Serial.println(F("FAIL: Could not find TMAG3001 sensor!"));
     while (1)
       delay(100);
   }
-  Serial.println(F("TMAG5273 found!"));
+  Serial.println(F("TMAG3001 found!"));
 
   // Dump INT_CONFIG_1 register to verify data-ready interrupt is enabled
-  Wire.beginTransmission(TMAG5273_ADDR);
+  Wire.beginTransmission(TMAG3001_ADDR);
   Wire.write(INT_CONFIG_1_REG);
   Wire.endTransmission(false);
-  Wire.requestFrom((uint8_t)TMAG5273_ADDR, (uint8_t)1);
+  Wire.requestFrom((uint8_t)TMAG3001_ADDR, (uint8_t)1);
   uint8_t intConfig1 = Wire.read();
   Serial.print(F("INT_CONFIG_1 (0x08) = 0x"));
   Serial.println(intConfig1, HEX);
@@ -94,7 +94,7 @@ void loop() {
 
     if (isrCount >= 10) {
       Serial.println(F("*** PASS: INT pin is working! ***"));
-      Serial.println(F("D2 received data-ready interrupts from TMAG5273."));
+      Serial.println(F("D2 received data-ready interrupts from TMAG3001."));
     } else if (isrCount > 0) {
       Serial.println(F("*** PARTIAL: Some interrupts detected ***"));
       Serial.print(F("Only "));

@@ -1,5 +1,5 @@
 /*!
- * 09_operating_modes.ino - Operating Modes Test for TMAG5273
+ * 09_operating_modes.ino - Operating Modes Test for TMAG3001
  *
  * Note: Place a magnet near the sensor for best results
  *
@@ -8,20 +8,20 @@
  * - Standby mode: trigger conversion, verify read works
  * - Mode switching doesn't break reads
  *
- * Hardware: Metro Mini, TMAG5273A2 at 0x35
+ * Hardware: Metro Mini, TMAG3001A2 at 0x34
  */
 
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 #include <Wire.h>
 
-#define SENSOR_ADDR 0x35
+#define SENSOR_ADDR 0x34
 
 // Forward declarations
 void testResult(bool pass);
 bool isValidReading(float val);
 
 // Globals
-Adafruit_TMAG5273 sensor;
+Adafruit_TMAG3001 sensor;
 
 void setup() {
   Serial.begin(115200);
@@ -40,13 +40,13 @@ void setup() {
   }
 
   // Enable all channels
-  sensor.setMagneticChannels(TMAG5273_MAG_CH_XYZ);
+  sensor.setMagneticChannels(TMAG3001_MAG_CH_XYZ);
 
   bool allPass = true;
 
   // Test 1: Continuous mode
   Serial.println(F("\n1. Continuous mode:"));
-  sensor.setOperatingMode(TMAG5273_MODE_CONTINUOUS);
+  sensor.setOperatingMode(TMAG3001_MODE_CONTINUOUS);
   delay(100);
 
   float x = sensor.readMagneticX();
@@ -74,7 +74,7 @@ void setup() {
 
   // Test 2: Standby mode with trigger
   Serial.println(F("\n2. Standby mode (triggered):"));
-  sensor.setOperatingMode(TMAG5273_MODE_STANDBY);
+  sensor.setOperatingMode(TMAG3001_MODE_STANDBY);
   delay(50);
 
   // Trigger a conversion
@@ -106,7 +106,7 @@ void setup() {
 
   // Test 3: Switch back to continuous
   Serial.println(F("\n3. Back to continuous:"));
-  sensor.setOperatingMode(TMAG5273_MODE_CONTINUOUS);
+  sensor.setOperatingMode(TMAG3001_MODE_CONTINUOUS);
   delay(100);
 
   x = sensor.readMagneticX();

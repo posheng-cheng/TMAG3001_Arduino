@@ -1,6 +1,6 @@
 /*!
  * @file unified_sensor.ino
- * @brief Adafruit Unified Sensor example for TMAG5273 3-axis Hall-effect sensor
+ * @brief Adafruit Unified Sensor example for TMAG3001 3-axis Hall-effect sensor
  *
  * Demonstrates using the Adafruit_Sensor interface to read magnetic field data.
  *
@@ -8,9 +8,9 @@
  */
 
 #include <Adafruit_Sensor.h>
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 
-Adafruit_TMAG5273 tmag;
+Adafruit_TMAG3001 tmag;
 
 void setup() {
   Serial.begin(115200);
@@ -18,15 +18,15 @@ void setup() {
     delay(10);
   }
 
-  Serial.println(F("Adafruit TMAG5273 Unified Sensor Example"));
+  Serial.println(F("Adafruit TMAG3001 Unified Sensor Example"));
 
   if (!tmag.begin()) {
-    Serial.println(F("Failed to find TMAG5273 sensor!"));
+    Serial.println(F("Failed to find TMAG3001 sensor!"));
     while (1) {
       delay(10);
     }
   }
-  Serial.println(F("TMAG5273 found!"));
+  Serial.println(F("TMAG3001 found!"));
 
   // Print sensor details using Unified Sensor interface
   sensor_t sensor;

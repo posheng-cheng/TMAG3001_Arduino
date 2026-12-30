@@ -1,5 +1,5 @@
 /*!
- * 04_servo_proximity_sweep.ino - Magnetic Field vs Servo Position for TMAG5273
+ * 04_servo_proximity_sweep.ino - Magnetic Field vs Servo Position for TMAG3001
  *
  * Verifies:
  * - Sweep servo 0 to 180 in 10 degree steps
@@ -7,16 +7,16 @@
  *   (40° is field minimum, 180° is field maximum based on calibration)
  * - At least one axis changes by > 1000 uT across the sweep
  *
- * Hardware: Metro Mini, TMAG5273A2 at 0x35, Servo on D4
+ * Hardware: Metro Mini, TMAG3001A2 at 0x34, Servo on D4
  */
 
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 #include <Servo.h>
 #include <Wire.h>
 #include <math.h>
 
 #define SERVO_PIN 4
-#define SENSOR_ADDR 0x35
+#define SENSOR_ADDR 0x34
 #define NUM_STEPS 19
 
 // Forward declarations
@@ -24,7 +24,7 @@ void testResult(bool pass);
 void moveServo(int angle);
 
 // Globals
-Adafruit_TMAG5273 sensor;
+Adafruit_TMAG3001 sensor;
 Servo servo;
 
 void setup() {
@@ -43,7 +43,7 @@ void setup() {
     return;
   }
 
-  sensor.setMagneticChannels(TMAG5273_MAG_CH_XYZ);
+  sensor.setMagneticChannels(TMAG3001_MAG_CH_XYZ);
   delay(50);
 
   servo.attach(SERVO_PIN);

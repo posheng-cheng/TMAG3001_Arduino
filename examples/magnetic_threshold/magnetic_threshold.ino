@@ -9,12 +9,12 @@
  * MIT license
  */
 
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 
 #define INT_PIN 2
 #define THRESHOLD_MT 10.0 // Trigger at ~10 mT on Z axis
 
-Adafruit_TMAG5273 tmag;
+Adafruit_TMAG3001 tmag;
 volatile bool thresholdTriggered = false;
 
 void onThreshold() {
@@ -26,18 +26,18 @@ void setup() {
   while (!Serial)
     delay(10);
 
-  Serial.println(F("\n=== TMAG5273 Magnetic Threshold Demo ===\n"));
+  Serial.println(F("\n=== TMAG3001 Magnetic Threshold Demo ===\n"));
 
   if (!tmag.begin()) {
-    Serial.println(F("Failed to find TMAG5273!"));
+    Serial.println(F("Failed to find TMAG3001!"));
     while (1)
       delay(10);
   }
-  Serial.println(F("TMAG5273 found!"));
+  Serial.println(F("TMAG3001 found!"));
 
   // Determine range from variant (begin() sets wide range by default)
-  bool is_x2 = (tmag.getDeviceID() & 0x03) == 0x02;
-  float range_mT = is_x2 ? 266.0 : 80.0;
+  bool is_x2 = ((tmag.getDeviceID() >> 2) & 0x03) == 0x02;
+  float range_mT = is_x2 ? 239.2 : 73.5;
   Serial.print(F("Variant: "));
   Serial.print(is_x2 ? F("x2") : F("x1"));
   Serial.print(F(", Z range: +/-"));

@@ -1,12 +1,12 @@
 /*!
- * @file Adafruit_TMAG5273.cpp
+ * @file Adafruit_TMAG3001.cpp
  *
- * @mainpage Adafruit TMAG5273 3-axis Hall-effect sensor library
+ * @mainpage Adafruit TMAG3001 3-axis Hall-effect sensor library
  *
  * @section intro_sec Introduction
  *
- * This is a library for the TI TMAG5273 low-power linear 3D Hall-effect
- * magnetic sensor with I2C interface. Supports all TMAG5273 variants.
+ * This is a library for the TI TMAG3001 low-power linear 3D Hall-effect
+ * magnetic sensor with I2C interface. Supports all TMAG3001 variants.
  *
  * Adafruit invests time and resources providing this open source code,
  * please support Adafruit and open-source hardware by purchasing
@@ -15,34 +15,41 @@
  * @section author Author
  *
  * Written by Limor Fried/Ladyada for Adafruit Industries.
+ * Adapted from Adafruit_TMAG5273 for the TMAG3001.
  *
  * @section license License
  *
  * MIT license, all text above must be included in any redistribution
  */
 
-#include "Adafruit_TMAG5273.h"
+#include "Adafruit_TMAG3001.h"
 
 // Temperature conversion constants from datasheet
-#define TMAG5273_TEMP_ADC_T0 17508 ///< ADC code at 25°C reference
-#define TMAG5273_TEMP_SENS_T0 25.0 ///< Reference temperature in °C
-#define TMAG5273_TEMP_ADC_RES 60.1 ///< Temperature ADC resolution (LSB/°C)
+#define TMAG3001_TEMP_ADC_T0 17512 ///< ADC code at 25°C reference
+#define TMAG3001_TEMP_SENS_T0 25.0 ///< Reference temperature in °C
+#define TMAG3001_TEMP_ADC_RES 58.2 ///< Temperature ADC resolution (LSB/°C)
+
+// Full scale in mT = 32768 / sensitivity (LSB/mT) from datasheet
+#define TMAG3001_RANGE_40MT (32768.0 / 885.0)  ///< x1 variant, narrow
+#define TMAG3001_RANGE_80MT (32768.0 / 446.0)  ///< x1 variant, wide
+#define TMAG3001_RANGE_120MT (32768.0 / 273.0) ///< x2 variant, narrow
+#define TMAG3001_RANGE_240MT (32768.0 / 137.0) ///< x2 variant, wide
 
 /*!
- * @brief Constructor for the TMAG5273 sensor class
+ * @brief Constructor for the TMAG3001 sensor class
  */
-Adafruit_TMAG5273::Adafruit_TMAG5273() {
+Adafruit_TMAG3001::Adafruit_TMAG3001() {
   i2c_dev = NULL;
   _is_x2_variant = true; // Default, will be detected in begin()
-  _sensorID = 5273;
-  _range_xy = 133.0;
-  _range_z = 133.0;
+  _sensorID = 3001;
+  _range_xy = TMAG3001_RANGE_120MT;
+  _range_z = TMAG3001_RANGE_120MT;
 }
 
 /*!
- * @brief Destructor for the TMAG5273 sensor class
+ * @brief Destructor for the TMAG3001 sensor class
  */
-Adafruit_TMAG5273::~Adafruit_TMAG5273() {
+Adafruit_TMAG3001::~Adafruit_TMAG3001() {
   if (i2c_dev) {
     delete i2c_dev;
   }
@@ -50,11 +57,11 @@ Adafruit_TMAG5273::~Adafruit_TMAG5273() {
 
 /*!
  * @brief Initialize the sensor
- * @param addr I2C address (default 0x35)
+ * @param addr I2C address (default 0x34)
  * @param theWire Pointer to Wire instance
  * @return True if initialization successful
  */
-bool Adafruit_TMAG5273::begin(uint8_t addr, TwoWire* theWire) {
+bool Adafruit_TMAG3001::begin(uint8_t addr, TwoWire* theWire) {
   if (i2c_dev) {
     delete i2c_dev;
   }
@@ -72,21 +79,21 @@ bool Adafruit_TMAG5273::begin(uint8_t addr, TwoWire* theWire) {
     return false;
   }
 
-  // Detect variant from DEVICE_ID register bits[1:0]
-  uint8_t ver = getDeviceID() & 0x03;
+  // Detect variant from DEVICE_ID register bits[3:2]
+  uint8_t ver = (getDeviceID() >> 2) & 0x03;
   _is_x2_variant = (ver == 0x02);
 
   // Set default ranges based on variant
   if (_is_x2_variant) {
-    _range_xy = 133.0;
-    _range_z = 133.0;
+    _range_xy = TMAG3001_RANGE_120MT;
+    _range_z = TMAG3001_RANGE_120MT;
   } else {
-    _range_xy = 40.0;
-    _range_z = 40.0;
+    _range_xy = TMAG3001_RANGE_40MT;
+    _range_z = TMAG3001_RANGE_40MT;
   }
 
   // Default configuration: max performance, all features enabled
-  if (!setMagneticChannels(TMAG5273_MAG_CH_XYZ)) {
+  if (!setMagneticChannels(TMAG3001_MAG_CH_XYZ)) {
     return false;
   }
   if (!setXYRangeWide(true)) {
@@ -95,10 +102,10 @@ bool Adafruit_TMAG5273::begin(uint8_t addr, TwoWire* theWire) {
   if (!setZRangeWide(true)) {
     return false;
   }
-  if (!setConversionAverage(TMAG5273_CONV_AVG_32X)) {
+  if (!setConversionAverage(TMAG3001_CONV_AVG_32X)) {
     return false;
   }
-  if (!setOperatingMode(TMAG5273_MODE_CONTINUOUS)) {
+  if (!setOperatingMode(TMAG3001_MODE_CONTINUOUS)) {
     return false;
   }
   if (!enableTemperature(true)) {
@@ -107,13 +114,13 @@ bool Adafruit_TMAG5273::begin(uint8_t addr, TwoWire* theWire) {
   if (!setLowNoiseMode(true)) {
     return false;
   }
-  if (!setMagTempComp(TMAG5273_TEMPCO_NDFEB)) {
+  if (!setMagTempComp(TMAG3001_TEMPCO_NDFEB)) {
     return false;
   }
-  if (!setAngleCalculation(TMAG5273_ANGLE_XY)) {
+  if (!setAngleCalculation(TMAG3001_ANGLE_XY)) {
     return false;
   }
-  if (!setInterruptMode(TMAG5273_INT_THROUGH_INT)) {
+  if (!setInterruptMode(TMAG3001_INT_THROUGH_INT)) {
     return false;
   }
   if (!enableResultInterrupt(true)) {
@@ -127,19 +134,19 @@ bool Adafruit_TMAG5273::begin(uint8_t addr, TwoWire* theWire) {
  * @brief Get the manufacturer ID
  * @return Manufacturer ID (0x5449 = "TI")
  */
-uint16_t Adafruit_TMAG5273::getManufacturerID() {
+uint16_t Adafruit_TMAG3001::getManufacturerID() {
   Adafruit_BusIO_Register reg = Adafruit_BusIO_Register(
-      i2c_dev, TMAG5273_REG_MANUFACTURER_ID_LSB, 2, LSBFIRST);
+      i2c_dev, TMAG3001_REG_MANUFACTURER_ID_LSB, 2, LSBFIRST);
   return reg.read();
 }
 
 /*!
  * @brief Get the device ID
- * @return Device ID (version bits: 1=x1 variant, 2=x2 variant)
+ * @return Device ID (version bits[3:2]: 0=x1 variant, 2=x2 variant)
  */
-uint8_t Adafruit_TMAG5273::getDeviceID() {
+uint8_t Adafruit_TMAG3001::getDeviceID() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_ID, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_ID, 1);
   return reg.read();
 }
 
@@ -148,9 +155,9 @@ uint8_t Adafruit_TMAG5273::getDeviceID() {
  * @param channels Channel configuration
  * @return True on success
  */
-bool Adafruit_TMAG5273::setMagneticChannels(tmag5273_mag_ch_en_t channels) {
+bool Adafruit_TMAG3001::setMagneticChannels(tmag3001_mag_ch_en_t channels) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_SENSOR_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_SENSOR_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits mag_ch_en =
       Adafruit_BusIO_RegisterBits(&reg, 4, 4);
   return mag_ch_en.write(channels);
@@ -160,22 +167,22 @@ bool Adafruit_TMAG5273::setMagneticChannels(tmag5273_mag_ch_en_t channels) {
  * @brief Get which magnetic channels are enabled
  * @return Current channel configuration
  */
-tmag5273_mag_ch_en_t Adafruit_TMAG5273::getMagneticChannels() {
+tmag3001_mag_ch_en_t Adafruit_TMAG3001::getMagneticChannels() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_SENSOR_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_SENSOR_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits mag_ch_en =
       Adafruit_BusIO_RegisterBits(&reg, 4, 4);
-  return (tmag5273_mag_ch_en_t)mag_ch_en.read();
+  return (tmag3001_mag_ch_en_t)mag_ch_en.read();
 }
 
 /*!
  * @brief Set the XY axis range
- * @param wide True for wide range (80mT/266mT), false for narrow (40mT/133mT)
+ * @param wide True for wide range (80mT/240mT), false for narrow (40mT/120mT)
  * @return True on success
  */
-bool Adafruit_TMAG5273::setXYRangeWide(bool wide) {
+bool Adafruit_TMAG3001::setXYRangeWide(bool wide) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_SENSOR_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_SENSOR_CONFIG_2, 1);
   Adafruit_BusIO_RegisterBits x_y_range =
       Adafruit_BusIO_RegisterBits(&reg, 1, 1);
 
@@ -185,9 +192,9 @@ bool Adafruit_TMAG5273::setXYRangeWide(bool wide) {
 
   // Update stored range
   if (_is_x2_variant) {
-    _range_xy = wide ? 266.0 : 133.0;
+    _range_xy = wide ? TMAG3001_RANGE_240MT : TMAG3001_RANGE_120MT;
   } else {
-    _range_xy = wide ? 80.0 : 40.0;
+    _range_xy = wide ? TMAG3001_RANGE_80MT : TMAG3001_RANGE_40MT;
   }
   return true;
 }
@@ -196,9 +203,9 @@ bool Adafruit_TMAG5273::setXYRangeWide(bool wide) {
  * @brief Get the XY axis range setting
  * @return True if wide range
  */
-bool Adafruit_TMAG5273::getXYRangeWide() {
+bool Adafruit_TMAG3001::getXYRangeWide() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_SENSOR_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_SENSOR_CONFIG_2, 1);
   Adafruit_BusIO_RegisterBits x_y_range =
       Adafruit_BusIO_RegisterBits(&reg, 1, 1);
   return x_y_range.read() == 1;
@@ -206,12 +213,12 @@ bool Adafruit_TMAG5273::getXYRangeWide() {
 
 /*!
  * @brief Set the Z axis range
- * @param wide True for wide range (80mT/266mT), false for narrow (40mT/133mT)
+ * @param wide True for wide range (80mT/240mT), false for narrow (40mT/120mT)
  * @return True on success
  */
-bool Adafruit_TMAG5273::setZRangeWide(bool wide) {
+bool Adafruit_TMAG3001::setZRangeWide(bool wide) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_SENSOR_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_SENSOR_CONFIG_2, 1);
   Adafruit_BusIO_RegisterBits z_range = Adafruit_BusIO_RegisterBits(&reg, 1, 0);
 
   if (!z_range.write(wide ? 1 : 0)) {
@@ -220,9 +227,9 @@ bool Adafruit_TMAG5273::setZRangeWide(bool wide) {
 
   // Update stored range
   if (_is_x2_variant) {
-    _range_z = wide ? 266.0 : 133.0;
+    _range_z = wide ? TMAG3001_RANGE_240MT : TMAG3001_RANGE_120MT;
   } else {
-    _range_z = wide ? 80.0 : 40.0;
+    _range_z = wide ? TMAG3001_RANGE_80MT : TMAG3001_RANGE_40MT;
   }
   return true;
 }
@@ -231,9 +238,9 @@ bool Adafruit_TMAG5273::setZRangeWide(bool wide) {
  * @brief Get the Z axis range setting
  * @return True if wide range
  */
-bool Adafruit_TMAG5273::getZRangeWide() {
+bool Adafruit_TMAG3001::getZRangeWide() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_SENSOR_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_SENSOR_CONFIG_2, 1);
   Adafruit_BusIO_RegisterBits z_range = Adafruit_BusIO_RegisterBits(&reg, 1, 0);
   return z_range.read() == 1;
 }
@@ -243,9 +250,9 @@ bool Adafruit_TMAG5273::getZRangeWide() {
  * @param avg Averaging setting (1x to 32x)
  * @return True on success
  */
-bool Adafruit_TMAG5273::setConversionAverage(tmag5273_conv_avg_t avg) {
+bool Adafruit_TMAG3001::setConversionAverage(tmag3001_conv_avg_t avg) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits conv_avg =
       Adafruit_BusIO_RegisterBits(&reg, 3, 2);
   return conv_avg.write(avg);
@@ -255,12 +262,12 @@ bool Adafruit_TMAG5273::setConversionAverage(tmag5273_conv_avg_t avg) {
  * @brief Get the conversion averaging setting
  * @return Current averaging setting
  */
-tmag5273_conv_avg_t Adafruit_TMAG5273::getConversionAverage() {
+tmag3001_conv_avg_t Adafruit_TMAG3001::getConversionAverage() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits conv_avg =
       Adafruit_BusIO_RegisterBits(&reg, 3, 2);
-  return (tmag5273_conv_avg_t)conv_avg.read();
+  return (tmag3001_conv_avg_t)conv_avg.read();
 }
 
 /*!
@@ -268,11 +275,21 @@ tmag5273_conv_avg_t Adafruit_TMAG5273::getConversionAverage() {
  * @param mode Operating mode
  * @return True on success
  */
-bool Adafruit_TMAG5273::setOperatingMode(tmag5273_operating_mode_t mode) {
+bool Adafruit_TMAG3001::setOperatingMode(tmag3001_operating_mode_t mode) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_CONFIG_2, 1);
   Adafruit_BusIO_RegisterBits operating_mode =
       Adafruit_BusIO_RegisterBits(&reg, 2, 0);
+
+  // The ADDR pin is only sampled in standby and continuous modes, so the
+  // address must be stored in the device before entering a sleep mode
+  if (mode == TMAG3001_MODE_SLEEP || mode == TMAG3001_MODE_WAKEUP_SLEEP) {
+    Adafruit_BusIO_Register addr_reg =
+        Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_I2C_ADDRESS, 1);
+    if (!addr_reg.write((i2c_dev->address() << 1) | 0x01)) {
+      return false;
+    }
+  }
   return operating_mode.write(mode);
 }
 
@@ -280,12 +297,12 @@ bool Adafruit_TMAG5273::setOperatingMode(tmag5273_operating_mode_t mode) {
  * @brief Get the operating mode
  * @return Current operating mode
  */
-tmag5273_operating_mode_t Adafruit_TMAG5273::getOperatingMode() {
+tmag3001_operating_mode_t Adafruit_TMAG3001::getOperatingMode() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_CONFIG_2, 1);
   Adafruit_BusIO_RegisterBits operating_mode =
       Adafruit_BusIO_RegisterBits(&reg, 2, 0);
-  return (tmag5273_operating_mode_t)operating_mode.read();
+  return (tmag3001_operating_mode_t)operating_mode.read();
 }
 
 /*!
@@ -293,9 +310,9 @@ tmag5273_operating_mode_t Adafruit_TMAG5273::getOperatingMode() {
  * @param time Sleep time setting
  * @return True on success
  */
-bool Adafruit_TMAG5273::setSleepTime(tmag5273_sleeptime_t time) {
+bool Adafruit_TMAG3001::setSleepTime(tmag3001_sleeptime_t time) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_SENSOR_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_SENSOR_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits sleeptime =
       Adafruit_BusIO_RegisterBits(&reg, 4, 0);
   return sleeptime.write(time);
@@ -305,12 +322,12 @@ bool Adafruit_TMAG5273::setSleepTime(tmag5273_sleeptime_t time) {
  * @brief Get the sleep time setting
  * @return Current sleep time
  */
-tmag5273_sleeptime_t Adafruit_TMAG5273::getSleepTime() {
+tmag3001_sleeptime_t Adafruit_TMAG3001::getSleepTime() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_SENSOR_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_SENSOR_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits sleeptime =
       Adafruit_BusIO_RegisterBits(&reg, 4, 0);
-  return (tmag5273_sleeptime_t)sleeptime.read();
+  return (tmag3001_sleeptime_t)sleeptime.read();
 }
 
 /*!
@@ -318,9 +335,9 @@ tmag5273_sleeptime_t Adafruit_TMAG5273::getSleepTime() {
  * @param enable True for low noise, false for low power
  * @return True on success
  */
-bool Adafruit_TMAG5273::setLowNoiseMode(bool enable) {
+bool Adafruit_TMAG3001::setLowNoiseMode(bool enable) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_CONFIG_2, 1);
   Adafruit_BusIO_RegisterBits lp_ln = Adafruit_BusIO_RegisterBits(&reg, 1, 4);
   return lp_ln.write(enable ? 1 : 0);
 }
@@ -329,9 +346,9 @@ bool Adafruit_TMAG5273::setLowNoiseMode(bool enable) {
  * @brief Get low noise mode setting
  * @return True if low noise mode enabled
  */
-bool Adafruit_TMAG5273::getLowNoiseMode() {
+bool Adafruit_TMAG3001::getLowNoiseMode() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_CONFIG_2, 1);
   Adafruit_BusIO_RegisterBits lp_ln = Adafruit_BusIO_RegisterBits(&reg, 1, 4);
   return lp_ln.read() == 1;
 }
@@ -341,9 +358,9 @@ bool Adafruit_TMAG5273::getLowNoiseMode() {
  * @param tempco Temperature coefficient setting
  * @return True on success
  */
-bool Adafruit_TMAG5273::setMagTempComp(tmag5273_mag_tempco_t tempco) {
+bool Adafruit_TMAG3001::setMagTempComp(tmag3001_mag_tempco_t tempco) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits mag_tempco =
       Adafruit_BusIO_RegisterBits(&reg, 2, 5);
   return mag_tempco.write(tempco);
@@ -353,12 +370,12 @@ bool Adafruit_TMAG5273::setMagTempComp(tmag5273_mag_tempco_t tempco) {
  * @brief Get the magnet temperature compensation setting
  * @return Current temperature compensation
  */
-tmag5273_mag_tempco_t Adafruit_TMAG5273::getMagTempComp() {
+tmag3001_mag_tempco_t Adafruit_TMAG3001::getMagTempComp() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits mag_tempco =
       Adafruit_BusIO_RegisterBits(&reg, 2, 5);
-  return (tmag5273_mag_tempco_t)mag_tempco.read();
+  return (tmag3001_mag_tempco_t)mag_tempco.read();
 }
 
 /*!
@@ -366,9 +383,9 @@ tmag5273_mag_tempco_t Adafruit_TMAG5273::getMagTempComp() {
  * @param angle Angle calculation setting
  * @return True on success
  */
-bool Adafruit_TMAG5273::setAngleCalculation(tmag5273_angle_en_t angle) {
+bool Adafruit_TMAG3001::setAngleCalculation(tmag3001_angle_en_t angle) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_SENSOR_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_SENSOR_CONFIG_2, 1);
   Adafruit_BusIO_RegisterBits angle_en =
       Adafruit_BusIO_RegisterBits(&reg, 2, 2);
   return angle_en.write(angle);
@@ -378,44 +395,40 @@ bool Adafruit_TMAG5273::setAngleCalculation(tmag5273_angle_en_t angle) {
  * @brief Get the angle calculation axis pair
  * @return Current angle calculation setting
  */
-tmag5273_angle_en_t Adafruit_TMAG5273::getAngleCalculation() {
+tmag3001_angle_en_t Adafruit_TMAG3001::getAngleCalculation() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_SENSOR_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_SENSOR_CONFIG_2, 1);
   Adafruit_BusIO_RegisterBits angle_en =
       Adafruit_BusIO_RegisterBits(&reg, 2, 2);
-  return (tmag5273_angle_en_t)angle_en.read();
+  return (tmag3001_angle_en_t)angle_en.read();
 }
 
 /*!
  * @brief Enable or disable the temperature channel
  * @param enable True to enable temperature measurement
- * @return True on success
+ * @return True on success, false if asked to disable (not supported)
  */
-bool Adafruit_TMAG5273::enableTemperature(bool enable) {
-  Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_T_CONFIG, 1);
-  Adafruit_BusIO_RegisterBits t_ch_en = Adafruit_BusIO_RegisterBits(&reg, 1, 0);
-  return t_ch_en.write(enable ? 1 : 0);
+bool Adafruit_TMAG3001::enableTemperature(bool enable) {
+  // No enable bit on the TMAG3001: temperature is always converted while a
+  // magnetic channel is enabled, so it cannot be disabled separately
+  return enable;
 }
 
 /*!
  * @brief Check if temperature channel is enabled
  * @return True if enabled
  */
-bool Adafruit_TMAG5273::temperatureEnabled() {
-  Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_T_CONFIG, 1);
-  Adafruit_BusIO_RegisterBits t_ch_en = Adafruit_BusIO_RegisterBits(&reg, 1, 0);
-  return t_ch_en.read() == 1;
+bool Adafruit_TMAG3001::temperatureEnabled() {
+  return getMagneticChannels() != TMAG3001_MAG_CH_OFF;
 }
 
 /*!
  * @brief Read raw X-axis value
  * @return Raw 16-bit signed value
  */
-int16_t Adafruit_TMAG5273::readX() {
+int16_t Adafruit_TMAG3001::readX() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_X_MSB_RESULT, 2, MSBFIRST);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_X_MSB_RESULT, 2, MSBFIRST);
   return (int16_t)reg.read();
 }
 
@@ -423,9 +436,9 @@ int16_t Adafruit_TMAG5273::readX() {
  * @brief Read raw Y-axis value
  * @return Raw 16-bit signed value
  */
-int16_t Adafruit_TMAG5273::readY() {
+int16_t Adafruit_TMAG3001::readY() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_Y_MSB_RESULT, 2, MSBFIRST);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_Y_MSB_RESULT, 2, MSBFIRST);
   return (int16_t)reg.read();
 }
 
@@ -433,19 +446,19 @@ int16_t Adafruit_TMAG5273::readY() {
  * @brief Read raw Z-axis value
  * @return Raw 16-bit signed value
  */
-int16_t Adafruit_TMAG5273::readZ() {
+int16_t Adafruit_TMAG3001::readZ() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_Z_MSB_RESULT, 2, MSBFIRST);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_Z_MSB_RESULT, 2, MSBFIRST);
   return (int16_t)reg.read();
 }
 
 /*!
  * @brief Convert raw value to microTesla
  * @param raw Raw 16-bit value
- * @param range_mT Range in milliTesla
+ * @param range_mT Full scale in milliTesla
  * @return Value in microTesla
  */
-float Adafruit_TMAG5273::rawToMicroTesla(int16_t raw, float range_mT) {
+float Adafruit_TMAG3001::rawToMicroTesla(int16_t raw, float range_mT) {
   // Formula: B(mT) = (raw / 32768) * range
   // Then multiply by 1000 to get uT
   return (raw / 32768.0) * range_mT * 1000.0;
@@ -455,7 +468,7 @@ float Adafruit_TMAG5273::rawToMicroTesla(int16_t raw, float range_mT) {
  * @brief Read X-axis magnetic field in microTesla
  * @return Magnetic field in uT
  */
-float Adafruit_TMAG5273::readMagneticX() {
+float Adafruit_TMAG3001::readMagneticX() {
   return rawToMicroTesla(readX(), _range_xy);
 }
 
@@ -463,7 +476,7 @@ float Adafruit_TMAG5273::readMagneticX() {
  * @brief Read Y-axis magnetic field in microTesla
  * @return Magnetic field in uT
  */
-float Adafruit_TMAG5273::readMagneticY() {
+float Adafruit_TMAG3001::readMagneticY() {
   return rawToMicroTesla(readY(), _range_xy);
 }
 
@@ -471,7 +484,7 @@ float Adafruit_TMAG5273::readMagneticY() {
  * @brief Read Z-axis magnetic field in microTesla
  * @return Magnetic field in uT
  */
-float Adafruit_TMAG5273::readMagneticZ() {
+float Adafruit_TMAG3001::readMagneticZ() {
   return rawToMicroTesla(readZ(), _range_z);
 }
 
@@ -479,22 +492,22 @@ float Adafruit_TMAG5273::readMagneticZ() {
  * @brief Get the temperature reading
  * @return Temperature in degrees Celsius
  */
-float Adafruit_TMAG5273::getTemperature() {
+float Adafruit_TMAG3001::getTemperature() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_T_MSB_RESULT, 2, MSBFIRST);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_T_MSB_RESULT, 2, MSBFIRST);
   int16_t raw = (int16_t)reg.read();
-  // Formula: T = 25.0 + (raw - 17508) / 60.1
-  return TMAG5273_TEMP_SENS_T0 +
-         ((raw - TMAG5273_TEMP_ADC_T0) / TMAG5273_TEMP_ADC_RES);
+  // Formula: T = 25.0 + (raw - 17512) / 58.2
+  return TMAG3001_TEMP_SENS_T0 +
+         ((raw - TMAG3001_TEMP_ADC_T0) / TMAG3001_TEMP_ADC_RES);
 }
 
 /*!
  * @brief Read the calculated angle
  * @return Angle in degrees (0-360)
  */
-float Adafruit_TMAG5273::readAngle() {
+float Adafruit_TMAG3001::readAngle() {
   Adafruit_BusIO_Register reg = Adafruit_BusIO_Register(
-      i2c_dev, TMAG5273_REG_ANGLE_RESULT_MSB, 2, MSBFIRST);
+      i2c_dev, TMAG3001_REG_ANGLE_RESULT_MSB, 2, MSBFIRST);
   uint16_t raw = reg.read() & 0x1FFF; // 13-bit value
 
   // Bits [12:4] = 9-bit integer (0-360°), bits [3:0] = 4-bit fraction (/16)
@@ -505,9 +518,9 @@ float Adafruit_TMAG5273::readAngle() {
  * @brief Read the calculated magnitude
  * @return 8-bit magnitude value
  */
-uint8_t Adafruit_TMAG5273::readMagnitude() {
+uint8_t Adafruit_TMAG3001::readMagnitude() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_MAGNITUDE_RESULT, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_MAGNITUDE_RESULT, 1);
   return reg.read();
 }
 
@@ -518,17 +531,17 @@ uint8_t Adafruit_TMAG5273::readMagnitude() {
  *          selected by setAngleCalculation().
  * @return Magnitude in milliTesla
  */
-float Adafruit_TMAG5273::readMagnitudeMT() {
+float Adafruit_TMAG3001::readMagnitudeMT() {
   uint8_t raw = readMagnitude();
   // Magnitude uses the XY range for XY angle, or the appropriate range
   // for the selected axis pair. Use XY range as the base since angle
   // default is XY.
-  tmag5273_angle_en_t angle_mode = getAngleCalculation();
+  tmag3001_angle_en_t angle_mode = getAngleCalculation();
   float range;
-  if (angle_mode == TMAG5273_ANGLE_XZ) {
+  if (angle_mode == TMAG3001_ANGLE_XZ) {
     // First axis X (XY range), second axis Z (Z range) — use max
     range = max(_range_xy, _range_z);
-  } else if (angle_mode == TMAG5273_ANGLE_YZ) {
+  } else if (angle_mode == TMAG3001_ANGLE_YZ) {
     // First axis Y (XY range), second axis Z (Z range) — use max
     range = max(_range_xy, _range_z);
   } else {
@@ -543,9 +556,9 @@ float Adafruit_TMAG5273::readMagnitudeMT() {
  * @param enable True to enable CRC
  * @return True on success
  */
-bool Adafruit_TMAG5273::enableCRC(bool enable) {
+bool Adafruit_TMAG3001::enableCRC(bool enable) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits crc_en = Adafruit_BusIO_RegisterBits(&reg, 1, 7);
   return crc_en.write(enable ? 1 : 0);
 }
@@ -554,9 +567,9 @@ bool Adafruit_TMAG5273::enableCRC(bool enable) {
  * @brief Check if CRC is enabled
  * @return True if CRC enabled
  */
-bool Adafruit_TMAG5273::crcEnabled() {
+bool Adafruit_TMAG3001::crcEnabled() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits crc_en = Adafruit_BusIO_RegisterBits(&reg, 1, 7);
   return crc_en.read() == 1;
 }
@@ -566,9 +579,9 @@ bool Adafruit_TMAG5273::crcEnabled() {
  * @param mode Interrupt mode setting
  * @return True on success
  */
-bool Adafruit_TMAG5273::setInterruptMode(tmag5273_int_mode_t mode) {
+bool Adafruit_TMAG3001::setInterruptMode(tmag3001_int_mode_t mode) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_INT_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_INT_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits int_mode =
       Adafruit_BusIO_RegisterBits(&reg, 3, 2);
   return int_mode.write(mode);
@@ -578,12 +591,12 @@ bool Adafruit_TMAG5273::setInterruptMode(tmag5273_int_mode_t mode) {
  * @brief Get the interrupt mode
  * @return Current interrupt mode
  */
-tmag5273_int_mode_t Adafruit_TMAG5273::getInterruptMode() {
+tmag3001_int_mode_t Adafruit_TMAG3001::getInterruptMode() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_INT_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_INT_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits int_mode =
       Adafruit_BusIO_RegisterBits(&reg, 3, 2);
-  return (tmag5273_int_mode_t)int_mode.read();
+  return (tmag3001_int_mode_t)int_mode.read();
 }
 
 /*!
@@ -591,9 +604,9 @@ tmag5273_int_mode_t Adafruit_TMAG5273::getInterruptMode() {
  * @param enable True to enable
  * @return True on success
  */
-bool Adafruit_TMAG5273::enableResultInterrupt(bool enable) {
+bool Adafruit_TMAG3001::enableResultInterrupt(bool enable) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_INT_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_INT_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits rslt_int =
       Adafruit_BusIO_RegisterBits(&reg, 1, 7);
   return rslt_int.write(enable ? 1 : 0);
@@ -601,12 +614,23 @@ bool Adafruit_TMAG5273::enableResultInterrupt(bool enable) {
 
 /*!
  * @brief Enable or disable threshold interrupt
+ * @details While enabled, the gain register (and the offset registers when
+ *          angle calculation is off) act as high thresholds instead.
  * @param enable True to enable
  * @return True on success
  */
-bool Adafruit_TMAG5273::enableThresholdInterrupt(bool enable) {
+bool Adafruit_TMAG3001::enableThresholdInterrupt(bool enable) {
+  // THR_SEL = 2 makes the device use the X/Y/Z threshold registers
+  Adafruit_BusIO_Register cfg3 =
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_SENSOR_CONFIG_3, 1);
+  Adafruit_BusIO_RegisterBits thr_sel =
+      Adafruit_BusIO_RegisterBits(&cfg3, 2, 4);
+  if (!thr_sel.write(enable ? 2 : 0)) {
+    return false;
+  }
+
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_INT_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_INT_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits thrsld_int =
       Adafruit_BusIO_RegisterBits(&reg, 1, 6);
   return thrsld_int.write(enable ? 1 : 0);
@@ -617,9 +641,9 @@ bool Adafruit_TMAG5273::enableThresholdInterrupt(bool enable) {
  * @param pulsed True for pulsed (10us pulse), false for latched
  * @return True on success
  */
-bool Adafruit_TMAG5273::setInterruptPulsed(bool pulsed) {
+bool Adafruit_TMAG3001::setInterruptPulsed(bool pulsed) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_INT_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_INT_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits int_state =
       Adafruit_BusIO_RegisterBits(&reg, 1, 5);
   return int_state.write(pulsed ? 1 : 0);
@@ -629,9 +653,9 @@ bool Adafruit_TMAG5273::setInterruptPulsed(bool pulsed) {
  * @brief Get interrupt pin mode
  * @return True if pulsed, false if latched
  */
-bool Adafruit_TMAG5273::getInterruptPulsed() {
+bool Adafruit_TMAG3001::getInterruptPulsed() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_INT_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_INT_CONFIG_1, 1);
   Adafruit_BusIO_RegisterBits int_state =
       Adafruit_BusIO_RegisterBits(&reg, 1, 5);
   return int_state.read() == 1;
@@ -639,88 +663,100 @@ bool Adafruit_TMAG5273::getInterruptPulsed() {
 
 /*!
  * @brief Set X-axis threshold
- * @param threshold 8-bit signed threshold value
+ * @param threshold Signed threshold value (-127 to 127). The device ignores
+ *                  the sign for interrupts, it is used in unipolar switch mode
  * @return True on success
  */
-bool Adafruit_TMAG5273::setXThreshold(int8_t threshold) {
+bool Adafruit_TMAG3001::setXThreshold(int8_t threshold) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_X_THR_CONFIG, 1);
-  return reg.write((uint8_t)threshold);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_X_THR_CONFIG, 1);
+  // Thresholds are sign-magnitude: bit 7 = sign, bits 6:0 = magnitude
+  uint8_t mag = min(abs((int)threshold), 127);
+  return reg.write(threshold < 0 ? (0x80 | mag) : mag);
 }
 
 /*!
  * @brief Get X-axis threshold
  * @return Current X threshold
  */
-int8_t Adafruit_TMAG5273::getXThreshold() {
+int8_t Adafruit_TMAG3001::getXThreshold() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_X_THR_CONFIG, 1);
-  return (int8_t)reg.read();
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_X_THR_CONFIG, 1);
+  uint8_t raw = reg.read();
+  int8_t mag = raw & 0x7F;
+  return (raw & 0x80) ? -mag : mag;
 }
 
 /*!
  * @brief Set Y-axis threshold
- * @param threshold 8-bit signed threshold value
+ * @param threshold Signed threshold value (-127 to 127). The device ignores
+ *                  the sign for interrupts, it is used in unipolar switch mode
  * @return True on success
  */
-bool Adafruit_TMAG5273::setYThreshold(int8_t threshold) {
+bool Adafruit_TMAG3001::setYThreshold(int8_t threshold) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_Y_THR_CONFIG, 1);
-  return reg.write((uint8_t)threshold);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_Y_THR_CONFIG, 1);
+  // Thresholds are sign-magnitude: bit 7 = sign, bits 6:0 = magnitude
+  uint8_t mag = min(abs((int)threshold), 127);
+  return reg.write(threshold < 0 ? (0x80 | mag) : mag);
 }
 
 /*!
  * @brief Get Y-axis threshold
  * @return Current Y threshold
  */
-int8_t Adafruit_TMAG5273::getYThreshold() {
+int8_t Adafruit_TMAG3001::getYThreshold() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_Y_THR_CONFIG, 1);
-  return (int8_t)reg.read();
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_Y_THR_CONFIG, 1);
+  uint8_t raw = reg.read();
+  int8_t mag = raw & 0x7F;
+  return (raw & 0x80) ? -mag : mag;
 }
 
 /*!
  * @brief Set Z-axis threshold
- * @param threshold 8-bit signed threshold value
+ * @param threshold Signed threshold value (-127 to 127). The device ignores
+ *                  the sign for interrupts, it is used in unipolar switch mode
  * @return True on success
  */
-bool Adafruit_TMAG5273::setZThreshold(int8_t threshold) {
+bool Adafruit_TMAG3001::setZThreshold(int8_t threshold) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_Z_THR_CONFIG, 1);
-  return reg.write((uint8_t)threshold);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_Z_THR_CONFIG, 1);
+  // Thresholds are sign-magnitude: bit 7 = sign, bits 6:0 = magnitude
+  uint8_t mag = min(abs((int)threshold), 127);
+  return reg.write(threshold < 0 ? (0x80 | mag) : mag);
 }
 
 /*!
  * @brief Get Z-axis threshold
  * @return Current Z threshold
  */
-int8_t Adafruit_TMAG5273::getZThreshold() {
+int8_t Adafruit_TMAG3001::getZThreshold() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_Z_THR_CONFIG, 1);
-  return (int8_t)reg.read();
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_Z_THR_CONFIG, 1);
+  uint8_t raw = reg.read();
+  int8_t mag = raw & 0x7F;
+  return (raw & 0x80) ? -mag : mag;
 }
 
 /*!
  * @brief Set temperature threshold
- * @param threshold 7-bit threshold (8 degrees C per LSB)
- * @return True on success
+ * @param threshold Unused
+ * @return Always false, not supported by the TMAG3001
  */
-bool Adafruit_TMAG5273::setTemperatureThreshold(uint8_t threshold) {
-  Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_T_CONFIG, 1);
-  Adafruit_BusIO_RegisterBits t_thr = Adafruit_BusIO_RegisterBits(&reg, 7, 1);
-  return t_thr.write(threshold);
+bool Adafruit_TMAG3001::setTemperatureThreshold(uint8_t threshold) {
+  // The TMAG3001 has no temperature threshold, register 0x07 is now
+  // Sensor_Config_3 and must not be written here
+  (void)threshold;
+  return false;
 }
 
 /*!
  * @brief Get temperature threshold
- * @return Current temperature threshold
+ * @return Always 0, not supported by the TMAG3001
  */
-uint8_t Adafruit_TMAG5273::getTemperatureThreshold() {
-  Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_T_CONFIG, 1);
-  Adafruit_BusIO_RegisterBits t_thr = Adafruit_BusIO_RegisterBits(&reg, 7, 1);
-  return t_thr.read();
+uint8_t Adafruit_TMAG3001::getTemperatureThreshold() {
+  return 0;
 }
 
 /*!
@@ -728,9 +764,9 @@ uint8_t Adafruit_TMAG5273::getTemperatureThreshold() {
  * @param value Gain value (0-255, 0 means 1.0)
  * @return True on success
  */
-bool Adafruit_TMAG5273::setGainValue(uint8_t value) {
+bool Adafruit_TMAG3001::setGainValue(uint8_t value) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_MAG_GAIN_CONFIG, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_MAG_GAIN_CONFIG, 1);
   return reg.write(value);
 }
 
@@ -738,9 +774,9 @@ bool Adafruit_TMAG5273::setGainValue(uint8_t value) {
  * @brief Get gain correction value
  * @return Current gain value
  */
-uint8_t Adafruit_TMAG5273::getGainValue() {
+uint8_t Adafruit_TMAG3001::getGainValue() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_MAG_GAIN_CONFIG, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_MAG_GAIN_CONFIG, 1);
   return reg.read();
 }
 
@@ -749,9 +785,9 @@ uint8_t Adafruit_TMAG5273::getGainValue() {
  * @param offset 8-bit signed offset
  * @return True on success
  */
-bool Adafruit_TMAG5273::setOffset1(int8_t offset) {
+bool Adafruit_TMAG3001::setOffset1(int8_t offset) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_MAG_OFFSET_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_MAG_OFFSET_CONFIG_1, 1);
   return reg.write((uint8_t)offset);
 }
 
@@ -759,9 +795,9 @@ bool Adafruit_TMAG5273::setOffset1(int8_t offset) {
  * @brief Get first axis offset
  * @return Current offset value
  */
-int8_t Adafruit_TMAG5273::getOffset1() {
+int8_t Adafruit_TMAG3001::getOffset1() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_MAG_OFFSET_CONFIG_1, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_MAG_OFFSET_CONFIG_1, 1);
   return (int8_t)reg.read();
 }
 
@@ -770,9 +806,9 @@ int8_t Adafruit_TMAG5273::getOffset1() {
  * @param offset 8-bit signed offset
  * @return True on success
  */
-bool Adafruit_TMAG5273::setOffset2(int8_t offset) {
+bool Adafruit_TMAG3001::setOffset2(int8_t offset) {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_MAG_OFFSET_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_MAG_OFFSET_CONFIG_2, 1);
   return reg.write((uint8_t)offset);
 }
 
@@ -780,9 +816,9 @@ bool Adafruit_TMAG5273::setOffset2(int8_t offset) {
  * @brief Get second axis offset
  * @return Current offset value
  */
-int8_t Adafruit_TMAG5273::getOffset2() {
+int8_t Adafruit_TMAG3001::getOffset2() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_MAG_OFFSET_CONFIG_2, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_MAG_OFFSET_CONFIG_2, 1);
   return (int8_t)reg.read();
 }
 
@@ -790,9 +826,9 @@ int8_t Adafruit_TMAG5273::getOffset2() {
  * @brief Get conversion status register
  * @return Status byte
  */
-uint8_t Adafruit_TMAG5273::getConversionStatus() {
+uint8_t Adafruit_TMAG3001::getConversionStatus() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_CONV_STATUS, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_CONV_STATUS, 1);
   return reg.read();
 }
 
@@ -800,9 +836,9 @@ uint8_t Adafruit_TMAG5273::getConversionStatus() {
  * @brief Get device status register
  * @return Status byte
  */
-uint8_t Adafruit_TMAG5273::getDeviceStatus() {
+uint8_t Adafruit_TMAG3001::getDeviceStatus() {
   Adafruit_BusIO_Register reg =
-      Adafruit_BusIO_Register(i2c_dev, TMAG5273_REG_DEVICE_STATUS, 1);
+      Adafruit_BusIO_Register(i2c_dev, TMAG3001_REG_DEVICE_STATUS, 1);
   return reg.read();
 }
 
@@ -810,15 +846,15 @@ uint8_t Adafruit_TMAG5273::getDeviceStatus() {
  * @brief Trigger a single conversion (for standby mode)
  * @return True on success
  */
-bool Adafruit_TMAG5273::triggerConversion() {
+bool Adafruit_TMAG3001::triggerConversion() {
   // Switch to continuous mode to trigger a fresh conversion, then back to
   // standby. The sensor latches new data in continuous mode and we can read
   // it after switching back.
-  if (!setOperatingMode(TMAG5273_MODE_CONTINUOUS)) {
+  if (!setOperatingMode(TMAG3001_MODE_CONTINUOUS)) {
     return false;
   }
   delay(5); // Allow conversion to complete
-  if (!setOperatingMode(TMAG5273_MODE_STANDBY)) {
+  if (!setOperatingMode(TMAG3001_MODE_STANDBY)) {
     return false;
   }
   return true;
@@ -829,7 +865,7 @@ bool Adafruit_TMAG5273::triggerConversion() {
  * @param event Pointer to event structure to fill
  * @return True on success
  */
-bool Adafruit_TMAG5273::getEvent(sensors_event_t* event) {
+bool Adafruit_TMAG3001::getEvent(sensors_event_t* event) {
   memset(event, 0, sizeof(sensors_event_t));
 
   event->version = sizeof(sensors_event_t);
@@ -848,10 +884,10 @@ bool Adafruit_TMAG5273::getEvent(sensors_event_t* event) {
  * @brief Get sensor details (Adafruit_Sensor interface)
  * @param sensor Pointer to sensor structure to fill
  */
-void Adafruit_TMAG5273::getSensor(sensor_t* sensor) {
+void Adafruit_TMAG3001::getSensor(sensor_t* sensor) {
   memset(sensor, 0, sizeof(sensor_t));
 
-  strncpy(sensor->name, "TMAG5273", sizeof(sensor->name) - 1);
+  strncpy(sensor->name, "TMAG3001", sizeof(sensor->name) - 1);
   sensor->name[sizeof(sensor->name) - 1] = 0;
   sensor->version = 1;
   sensor->sensor_id = _sensorID;

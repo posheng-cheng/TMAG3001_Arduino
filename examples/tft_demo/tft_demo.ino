@@ -1,12 +1,12 @@
 /*!
  * @file tft_demo.ino
  *
- * TFT demo for TMAG5273 3-axis Hall-effect sensor on Feather ESP32-S2 TFT
+ * TFT demo for TMAG3001 3-axis Hall-effect sensor on Feather ESP32-S2 TFT
  * Big, bold display for product photos/video.
  *
  * Hardware:
  *  - Adafruit Feather ESP32-S2 TFT
- *  - TMAG5273 Hall-effect sensor breakout (I2C)
+ *  - TMAG3001 Hall-effect sensor breakout (I2C)
  *
  * Written by Limor 'ladyada' Fried with assistance from Claude Code
  * for Adafruit Industries.
@@ -16,13 +16,13 @@
 
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 #include <Fonts/FreeSansBold12pt7b.h>
 #include <Fonts/FreeSansBold18pt7b.h>
 #include <Fonts/FreeSansBold9pt7b.h>
 
 Adafruit_ST7789 tft = Adafruit_ST7789(TFT_CS, TFT_DC, TFT_RST);
-Adafruit_TMAG5273 tmag;
+Adafruit_TMAG3001 tmag;
 
 #define SCREEN_W 240
 #define SCREEN_H 135
@@ -65,16 +65,16 @@ void setup() {
     canvas.setFont(&FreeSansBold18pt7b);
     canvas.setTextColor(ST77XX_RED);
     canvas.setCursor(10, 80);
-    canvas.print(F("No TMAG5273!"));
+    canvas.print(F("No TMAG3001!"));
     tft.drawRGBBitmap(0, 0, canvas.getBuffer(), SCREEN_W, SCREEN_H);
     while (1)
       delay(10);
   }
 
   uint8_t devID = tmag.getDeviceID();
-  isX2Variant = ((devID & 0x03) == 0x02);
+  isX2Variant = (((devID >> 2) & 0x03) == 0x02);
 
-  Serial.print(F("TMAG5273"));
+  Serial.print(F("TMAG3001"));
   Serial.println(isX2Variant ? F("x2") : F("x1"));
 }
 
@@ -88,7 +88,7 @@ void loop() {
   // ---- Centered title ----
   canvas.setFont(&FreeSansBold9pt7b);
   canvas.setTextColor(ST77XX_WHITE);
-  const char *title = isX2Variant ? "Adafruit TMAG5273x2" : "Adafruit TMAG5273x1";
+  const char *title = isX2Variant ? "Adafruit TMAG3001x2" : "Adafruit TMAG3001x1";
   int16_t x1, y1;
   uint16_t tw, th;
   canvas.getTextBounds(title, 0, 0, &x1, &y1, &tw, &th);

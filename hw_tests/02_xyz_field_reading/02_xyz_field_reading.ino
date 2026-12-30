@@ -1,20 +1,20 @@
 /*!
- * 02_xyz_field_reading.ino - Basic Magnetic Reads Test for TMAG5273
+ * 02_xyz_field_reading.ino - Basic Magnetic Reads Test for TMAG3001
  *
  * Verifies:
  * - Read X/Y/Z in µT at 0° position
  * - Read X/Y/Z in µT at 180° position
  * - At least one axis changed >200 µT
  *
- * Hardware: Metro Mini, TMAG5273A2 at 0x35, Servo on D4
+ * Hardware: Metro Mini, TMAG3001A2 at 0x34, Servo on D4
  */
 
-#include <Adafruit_TMAG5273.h>
+#include <Adafruit_TMAG3001.h>
 #include <Servo.h>
 #include <Wire.h>
 
 #define SERVO_PIN 4
-#define SENSOR_ADDR 0x35
+#define SENSOR_ADDR 0x34
 
 // ReadType enum for medianRead
 enum ReadType {
@@ -32,10 +32,10 @@ enum ReadType {
 // Forward declarations
 void testResult(bool pass);
 void moveServo(int angle);
-float medianRead(Adafruit_TMAG5273& sens, ReadType type, int samples = 5);
+float medianRead(Adafruit_TMAG3001& sens, ReadType type, int samples = 5);
 
 // Globals
-Adafruit_TMAG5273 sensor;
+Adafruit_TMAG3001 sensor;
 Servo servo;
 
 void setup() {
@@ -55,7 +55,7 @@ void setup() {
   }
 
   // Enable all channels
-  sensor.setMagneticChannels(TMAG5273_MAG_CH_XYZ);
+  sensor.setMagneticChannels(TMAG3001_MAG_CH_XYZ);
   delay(50);
 
   bool allPass = true;
@@ -159,7 +159,7 @@ void moveServo(int angle) {
 }
 
 // Helper: Median read for noise reduction
-float medianRead(Adafruit_TMAG5273& sens, ReadType type, int samples) {
+float medianRead(Adafruit_TMAG3001& sens, ReadType type, int samples) {
   float vals[11];
   if (samples > 11)
     samples = 11;
